@@ -4,5 +4,5 @@ website to view midi files, as piano notes on sheet music or falling notes on pi
 or
 [DOWNLOAD IT HERE](https://github.com/Real10IQs/midi-visualizer/blob/main/index.html)
 ### AI DISCLAIMER
-~~AI is used in debugging, researching and merging css, javascript into one html file.~~
+~~AI is used in debugging, researching and merging css, javascript into one html file.~~ </br>
 AI is used in everything from now on. Human still do debugging.
