@@ -63,7 +63,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <footer>
 <div class="g"><button id="rs" class="ic" data-i="back" title="Restart"></button><button id="play" title="Play / pause"></button></div>
 <div id="tm"><b id="t1">00:00</b> <span>/</span> <span id="t2">00:00</span><small id="ms">Measure 1</small></div>
-<div class="vl"><span data-i="vol" title="Song volume"></span><input id="vol" type="range" min="0" max="1" step=".01" value=".8" title="Song volume"><span data-i="metro" title="Metronome volume"></span><input id="mvol" type="range" min="0" max="1" step=".01" value=".6" title="Metronome volume"><label class="bpm" title="Tempo: edit to change speed"><input id="bpm" type="number" min="10" max="500" inputmode="numeric" placeholder="--"><small>BPM</small></label></div>
+<div class="vl"><span data-i="vol" title="Song volume"></span><input id="vol" type="range" min="0" max="3" step=".01" value=".8" title="Song volume"><span data-i="metro" title="Metronome volume"></span><input id="mvol" type="range" min="0" max="1" step=".01" value=".6" title="Metronome volume"><label class="bpm" title="Tempo: edit to change speed"><input id="bpm" type="number" min="10" max="500" inputmode="numeric" placeholder="--"><small>BPM</small></label></div>
 <span class="sp"></span>
 <div class="seg" id="hand"><button data-h="both" class="on">Both</button><button data-h="l">Left</button><button data-h="r">Right</button></div>
 <button id="met" class="pill" data-i="metro">Metronome</button><button id="wait" class="pill" data-i="hourglass">Wait</button><button id="lp" class="pill" data-i="loop">Loop</button>
@@ -124,7 +124,7 @@ function parse(buf){
  return{notes,beats,meas:beats.filter(b=>b.a).map(b=>b.t),ts:ts.length?[ts[0][1],ts[0][2]]:[4,4],sf:detectKey(notes),end:Math.max(...notes.map(n=>n.t+n.d)),bpm:Math.round(6e7/tempos.filter(t=>t[0]===0).pop()[1])};
 }
 /* ---------- audio ---------- */
-function mk(){if(AC)return;AC=new AudioContext();master=AC.createGain();mbus=AC.createGain();const c=AC.createDynamicsCompressor();master.connect(c);mbus.connect(c);c.connect(AC.destination);setVol()}
+function mk(){if(AC)return;AC=new AudioContext();master=AC.createGain();mbus=AC.createGain();const c=AC.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=12;c.ratio.value=14;c.attack.value=.003;c.release.value=.2;master.connect(c);mbus.connect(c);c.connect(AC.destination);setVol()}
 function setVol(){if(!AC)return;master.gain.value=(+$('#vol').value)**2;mbus.gain.value=(+$('#mvol').value)**2}
 function audio(){mk();if(AC.state!=='running')AC.resume();setVol();loadPiano()}
 /* Real acoustic grand piano samples (FluidR3 soundfont, one sample per key), loaded once.
@@ -445,7 +445,7 @@ function flush(){try{
 setInterval(flush,1000);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 (async()=>{try{const r=(await dbl()).find(x=>skey(x)===DB.last);if(r)open(r)}catch(e){}})();
 
-const rg=e=>e.style.setProperty('--v',e.value*100+'%');
+const rg=e=>e.style.setProperty('--v',(e.value/e.max*100)+'%');
 ['#vol','#mvol'].forEach(id=>{rg($(id));$(id).addEventListener('input',e=>{rg(e.target);setVol()})});
 $('#lb').onclick=e=>{if(e.target.id==='lb')shut()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){shut();$('#set').style.display='none'}});
