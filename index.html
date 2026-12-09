@@ -67,19 +67,20 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <span class="sp"></span>
 <div class="seg" id="hand"><button data-h="both" class="on">Both</button><button data-h="l">Left</button><button data-h="r">Right</button></div>
 <button id="met" class="pill" data-i="metro">Metronome</button><button id="wait" class="pill" data-i="hourglass">Wait</button><button id="lp" class="pill" data-i="loop">Loop</button>
+<button id="pedm" class="pill" data-i="pedal" title="Pedal mode: every note rings out, as if the sustain pedal is always down">Pedal</button>
 <select id="spd" class="pill"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select>
 </footer>
-<div id="lb"><aside id="dr"><div class="dh"><b>MIDI library</b><button class="ic" id="x" data-i="x" title="Close"></button></div>
+<div id="lb"><aside id="dr"><div class="dh"><b>MIDI library</b><span style="display:flex;gap:6px;align-items:center"><button class="pill" id="home" data-i="home" title="Home: plain sheet / piano roll, no song loaded">Home</button><button class="ic" id="x" data-i="x" title="Close"></button></span></div>
 <label id="dz"><input id="fi" type="file" accept=".mid,.midi,audio/midi" multiple><span data-i="upload"></span><b>Import MIDI files</b><small>Click to browse, or drop files anywhere</small></label>
 <div id="ls"></div></aside></div>
 <script>
 const $=s=>document.querySelector(s),cv=$('#cv'),g=cv.getContext('2d'),tc=$('#tl'),tx2=tc.getContext('2d');
-const st={pos:0,play:false,speed:1,hand:'both',labels:true,colored:false,hidePass:false,wait:false,metro:false,loop:false,A:0,B:0,mode:'sheet',sf:null,wt:'normal'};
+const st={pos:0,play:false,speed:1,hand:'both',labels:true,colored:false,hidePass:false,wait:false,metro:false,loop:false,A:0,B:0,mode:'sheet',sf:null,wt:'normal',pedal:false};
 let mbus,S=null,ni=0,bi=0,wi=0,vis=[],needed=new Set(),held={},last=0,W=0,H=0,ph=150,KR={},AC,master,zoom={sheet:1,fall:1},vc=26,vw=52,ww=1,fit={span:52,c:26},DT=0,manualUntil=0,recent=[];
 const isB=p=>[1,3,6,8,10].includes(p%12),p2=n=>String(n).padStart(2,'0'),fmt=t=>p2(Math.floor(t/60))+':'+p2(Math.floor(t%60));
 let sayT;const say=m=>{$('#msg').textContent=m;clearTimeout(sayT);sayT=setTimeout(()=>$('#msg').textContent='',4000)};
 const FN='"Outfit","Plus Jakarta Sans",system-ui,sans-serif',FF='"Plus Jakarta Sans",system-ui,sans-serif';
-const ICO={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',sliders:'<path d="M3 6h10M19 6h2M3 12h4M13 12h8M3 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',back:'<path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/>',play:'<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>',vol:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',metro:'<path d="M8 21h8l-2.5-16h-3z"/><path d="M12 15l5-9"/>',hourglass:'<path d="M6 3h12M6 21h12M7 3c0 5 3 6 5 9-2 3-5 4-5 9M17 3c0 5-3 6-5 9 2 3 5 4 5 9"/>',loop:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',music:'<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'};
+const ICO={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',sliders:'<path d="M3 6h10M19 6h2M3 12h4M13 12h8M3 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',back:'<path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/>',play:'<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>',vol:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',metro:'<path d="M8 21h8l-2.5-16h-3z"/><path d="M12 15l5-9"/>',hourglass:'<path d="M6 3h12M6 21h12M7 3c0 5 3 6 5 9-2 3-5 4-5 9M17 3c0 5-3 6-5 9 2 3 5 4 5 9"/>',loop:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',music:'<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',pedal:'<path d="M8 3h8l2 12H6z"/><path d="M4 21h16"/>',home:'<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10M10 20v-6h4v6"/>',swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'};
 const svg=n=>'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICO[n]+'</svg>';
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',svg(e.dataset.i)));
 const setPlay=on=>$('#play').innerHTML=svg(on?'pause':'play');setPlay(0);
@@ -171,7 +172,7 @@ function advance(dt){
  if(st.loop&&st.B>st.A&&np>=st.B){seek(st.A);return}
  const look=.06*st.speed;
  while(ni<S.notes.length&&S.notes[ni].t<np+look){const n=S.notes[ni++];
-  if(!st.wait||!visH(n))tone(n.p,n.v,AC.currentTime+Math.max(0,(n.t-st.pos)/st.speed),n.d/st.speed)}
+  if(!st.wait||!visH(n))tone(n.p,n.v,AC.currentTime+Math.max(0,(n.t-st.pos)/st.speed),st.pedal?12:n.d/st.speed)}
  while(bi<S.beats.length&&S.beats[bi].t<np+look){const b=S.beats[bi++];if(st.metro)click(AC.currentTime+Math.max(0,(b.t-st.pos)/st.speed),b.a)}
  st.pos=np;
  if(np>S.end+.5){st.play=false;setPlay(0)}
@@ -183,8 +184,11 @@ function toggle(){if(!S)return say('Open a MIDI file first');audio();
 const WT={normal:{pre:0,grp:.05},early:{pre:300,grp:.05}};
 function satisfy(p){return needed.delete(p)}
 function claimRecent(){const now=performance.now(),w=WT[st.wt];for(let i=recent.length-1;i>=0;i--){if(now-recent[i].t>w.pre){recent.splice(i,1);continue}if(satisfy(recent[i].p))recent.splice(i,1)}}
-function hit(p){audio();pr[p]={on:true,t:performance.now()};held[p]=tone(p,100,AC.currentTime,null);if(st.wait&&S&&!satisfy(p)&&WT[st.wt].pre){recent.push({p,t:performance.now()});if(recent.length>16)recent.shift()}}
-function rel(p){if(pr[p]){pr[p].on=false;pr[p].t=performance.now()}if(held[p]){held[p](AC.currentTime);delete held[p]}}
+let pdl=false;const sus=new Map(),sustain=()=>pdl||st.pedal;
+function releaseSus(){sus.forEach(f=>f(AC?AC.currentTime:0));sus.clear()}
+function setPedal(on){pdl=on;if(!sustain())releaseSus()}
+function hit(p){audio();pr[p]={on:true,t:performance.now()};if(sus.has(p)){sus.get(p)(AC.currentTime);sus.delete(p)}held[p]=tone(p,100,AC.currentTime,null);if(st.wait&&S&&!satisfy(p)&&WT[st.wt].pre){recent.push({p,t:performance.now()});if(recent.length>16)recent.shift()}}
+function rel(p){if(pr[p]){pr[p].on=false;pr[p].t=performance.now()}if(held[p]){if(sustain()){const f=held[p];sus.set(p,f);setTimeout(()=>{if(sus.get(p)===f){f(AC.currentTime);sus.delete(p)}},12000)}else held[p](AC.currentTime);delete held[p]}}
 
 /* ---------- library (IndexedDB, memory fallback) ---------- */
 const mem=[];let mi=0;
@@ -301,12 +305,12 @@ function sheet(){
  ord.forEach((_,i)=>{const s=T[i],x=kx+i*gp*.95;g.fillText(sf>0?'♯':'♭',x,tb-(s-30)*gp/2);g.fillText(sf>0?'♯':'♭',x,bb-(s-14-18)*gp/2)});
  g.font='bold '+gp*2.7+'px Georgia,serif';const[tn,td]=S?S.ts:[4,4];
  for(const top of[tt,bt]){g.fillText(tn,tsx,top+gp);g.fillText(td,tsx,top+gp*3)}
- if(!S){g.fillStyle='#777';g.font='16px '+FF;g.fillText('Open the menu to import a MIDI file',W/2,bb+gp*6);g.textAlign='left';return}
+ const Sx=S||{notes:[],beats:[],meas:[],ts:[4,4]};if(!S){g.fillStyle='#777';g.font='16px '+FF;g.fillText('Free play · open the menu to load a MIDI file',W/2,bb+gp*6)}
  g.strokeStyle=PUR;g.lineWidth=2;ln(px,tt-gp*1.5,px,bb+gp*1.5);
  g.save();g.beginPath();g.rect(px,0,W,H);g.clip();
  g.strokeStyle='#1117';g.lineWidth=1;
- g.strokeStyle='#00000014';for(const b of S.beats){if(b.a)continue;const x=px+gp*.9+(b.t-st.pos)*pps-gp*1.5;if(x<px)continue;if(x>W)break;ln(x,tt,x,tb);ln(x,bt,x,bb)}
- g.strokeStyle='#111a';let mn=0;for(const t of S.meas){mn++;const x=px+gp*.9+(t-st.pos)*pps;if(x<px)continue;if(x>W)break;ln(x-gp*1.5,tt,x-gp*1.5,tb);ln(x-gp*1.5,bt,x-gp*1.5,bb);g.fillStyle='#8a8570';g.font=Math.max(9,gp*.8)+'px '+FF;g.fillText(mn,x-gp*1.5,tt-gp*.9)}
+ g.strokeStyle='#00000014';for(const b of Sx.beats){if(b.a)continue;const x=px+gp*.9+(b.t-st.pos)*pps-gp*1.5;if(x<px)continue;if(x>W)break;ln(x,tt,x,tb);ln(x,bt,x,bb)}
+ g.strokeStyle='#111a';let mn=0;for(const t of Sx.meas){mn++;const x=px+gp*.9+(t-st.pos)*pps;if(x<px)continue;if(x>W)break;ln(x-gp*1.5,tt,x-gp*1.5,tb);ln(x-gp*1.5,bt,x-gp*1.5,bb);g.fillStyle='#8a8570';g.font=Math.max(9,gp*.8)+'px '+FF;g.fillText(mn,x-gp*1.5,tt-gp*.9)}
  /* head(): draws one note (ledger lines, optional tail, white-outlined head, accidental, label). Returns y */
  const bgAt=y=>{const t=Math.max(0,Math.min(1,y/H)),m=(a,b)=>Math.round(a+(b-a)*t);return `rgb(${m(255,244)},${m(253,238)},${m(244,216)})`};
  /* No separate accidental glyphs: sharps/flats appear only in the note-name label. phase is unused.
@@ -326,7 +330,7 @@ function sheet(){
   if(st.labels){g.fillStyle='#fff';g.font='bold '+gp*.62*NS+'px '+FF;g.fillText(LN[sp.L]+(sp.a>0?'♯':sp.a<0?'♭':''),x,y+1)}
   return y};
  const vn=[];
- for(const n of S.notes){const hx=px+gp*.9+(n.t-st.pos)*pps;if(hx>W+gp)break;if(hx+n.d*pps<px||!visH(n))continue;
+ for(const n of Sx.notes){const hx=px+gp*.9+(n.t-st.pos)*pps;if(hx>W+gp)break;if(hx+n.d*pps<px||!visH(n))continue;
   if(n.t+n.d<st.pos)continue; /* hold finished: don't draw */
   const a=act(n),c=a?PUR:st.colored?hc(n):ink,x=Math.max(hx,px+gp*.9);
   vn.push([n.p,n.h==='r',x,c,hx+n.d*pps,st.hidePass&&hx<px+gp*.9-.5])}
@@ -334,7 +338,7 @@ function sheet(){
  /* notes the user is pressing / just released: purple if it matches the current note, deep red if not */
  {const now=performance.now();
   for(const k in pr){const r=pr[k],age=r.on?0:now-r.t;if(age>FADE){delete pr[k];continue}
-   const p=+k,ok=needed.has(p)||S.notes.some(n=>n.p===p&&visH(n)&&n.t-.15<=st.pos&&st.pos<=n.t+n.d);
+   const p=+k,ok=needed.has(p)||Sx.notes.some(n=>n.p===p&&visH(n)&&n.t-.15<=st.pos&&st.pos<=n.t+n.d);
    if(st.hidePass&&ok&&r.on&&now-r.t>.3*1000)continue; /* correct held key: show only 0.3s; wrong (red) always shown */
    g.globalAlpha=1-age/FADE;head(p,p>=60,px+gp*.9,ok?PUR:RED);g.globalAlpha=1}}
  g.restore();g.textAlign='left';g.textBaseline='alphabetic';
@@ -354,6 +358,10 @@ function frame(ts){const dt=Math.min((ts-last)/1000,.1);last=ts;DT=dt;{const zs=
  if(S){let m=0;while(m<S.meas.length&&S.meas[m]<=st.pos+1e-6)m++;$('#t1').textContent=fmt(st.pos);$('#t2').textContent=fmt(S.end);$('#ms').textContent='Measure '+Math.max(1,m)}
  (st.mode==='sheet'?sheet:roll)();tlDraw();requestAnimationFrame(frame)}
 /* ---------- wiring ---------- */
+function goHome(){if(S)flush();S=null;cur=null;DB.last=null;swp=false;st.play=false;setPlay(0);st.pos=0;needed.clear();recent.length=0;vis=[];wi=0;
+ st.A=0;st.B=0;st.loop=false;st.sf=null;$('#lp').classList.remove('on');$('#ks').value='auto';$('#title').textContent='MIDI Practice';
+ $('#t1').textContent=$('#t2').textContent='00:00';$('#ms').textContent='Measure 1';fit.span=28;fit.c=vc=WA[60];zoom.fall=zoom.sheet=1;say('');shut();refresh()}
+$('#home').onclick=goHome;
 $('#lib').onclick=()=>{flush();$('#lb').classList.add('show');refresh()};$('#x').onclick=shut;
 $('#fi').onchange=e=>{imp([...e.target.files]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();imp([...e.dataTransfer.files])});
@@ -371,7 +379,7 @@ $('#nl').onchange=e=>st.labels=e.target.value==='1';$('#cn').onchange=e=>st.colo
 $('#ks').onchange=e=>st.sf=e.target.value==='auto'?null:+e.target.value;
 $('#swap').onclick=()=>{if(!S)return;swp=!swp;S.notes.forEach(n=>n.h=n.h==='r'?'l':'r');rewait()};
 const tg=(id,k,f)=>$(id).onclick=e=>{st[k]=!st[k];e.currentTarget.classList.toggle('on',st[k]);f&&f()};
-tg('#wait','wait',()=>S&&rewait());tg('#met','metro');tg('#lp','loop',()=>{if(S&&st.loop&&(st.B<=st.A||(st.A<=0&&st.B>=S.end-.01)))defLoop()});
+tg('#wait','wait',()=>S&&rewait());tg('#pedm','pedal',()=>{if(!sustain())releaseSus()});tg('#met','metro');tg('#lp','loop',()=>{if(S&&st.loop&&(st.B<=st.A||(st.A<=0&&st.B>=S.end-.01)))defLoop()});
 function defLoop(){let m=0;while(m+1<S.meas.length&&S.meas[m+1]<=st.pos+1e-6)m++;st.A=S.meas[m]||0;st.B=Math.min(S.end,S.meas[m+4]??S.end);if(st.B-st.A<.5){st.A=0;st.B=S.end}}
 const snapT=t=>{if(!S)return t;const w=tc.clientWidth;let b=t,bd=1e9;for(const m of S.meas){const d=Math.abs(m-t)/S.end*w;if(d<bd){bd=d;b=m}}return bd<10?b:t};
 let td=null;const tt2=e=>{const r=tc.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(S?S.end:0)};
@@ -411,10 +419,10 @@ const skey=r=>r.name+'|'+r.size;
 function syncUI(){
  [...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.m===st.mode));
  [...$('#hand').children].forEach(b=>b.classList.toggle('on',b.dataset.h===st.hand));
- for(const[id,k]of[['#wait','wait'],['#met','metro'],['#lp','loop']])$(id).classList.toggle('on',!!st[k]);
+ for(const[id,k]of[['#wait','wait'],['#met','metro'],['#lp','loop'],['#pedm','pedal']])$(id).classList.toggle('on',!!st[k]);
  syncSpd();$('#nl').value=st.labels?'1':'0';$('#cn').checked=st.colored;$('#hp').checked=st.hidePass;
  $('#wt').value=st.wt;$('#ks').value=st.sf==null?'auto':String(st.sf)}
-{const g0=DB.g||{};for(const k of['mode','labels','colored','hidePass','metro','wt'])if(g0[k]!==undefined)st[k]=g0[k];
+{const g0=DB.g||{};for(const k of['mode','labels','colored','hidePass','metro','wt','pedal'])if(g0[k]!==undefined)st[k]=g0[k];
  if(!WT[st.wt])st.wt='normal';if(g0.vol!=null)$('#vol').value=g0.vol;if(g0.mvol!=null)$('#mvol').value=g0.mvol;syncUI()}
 /* ---------- MIDI permission ----------
    Browsers remember the MIDI grant per site, but the page must ask again on every load to use it.
@@ -422,7 +430,7 @@ function syncUI(){
    remembered (DB.g.midi) so we know to re-request. Devices plugged in later are picked up via onstatechange. */
 let midiOk=false,midiAsked=false;
 function bindMIDI(a){const f=i=>{if(i.type==='input'&&i.state!=='disconnected')i.onmidimessage=m=>{
-  const[s,p,v]=m.data,k=s&240;if(k===144&&v>0)hit(p);else if(k===128||k===144)rel(p)}};
+  const[s,p,v]=m.data,k=s&240;if(k===176&&p===64)setPedal(v>=64);else if(k===144&&v>0)hit(p);else if(k===128||k===144)rel(p)}};
  a.inputs.forEach(f);a.onstatechange=e=>f(e.port)}
 function initMIDI(){if(midiOk||midiAsked||!navigator.requestMIDIAccess)return;midiAsked=true;
  navigator.requestMIDIAccess().then(a=>{midiOk=true;bindMIDI(a);flush()}).catch(()=>{midiAsked=false})}
@@ -439,7 +447,7 @@ function restore(rec){const q=DB.songs[skey(rec)]||{};
  st.sf=typeof q.sf==='number'?q.sf:null;if(q.z){zoom.sheet=q.z[0]||1;zoom.fall=q.z[1]||1}
  cur=skey(rec);syncUI();seek(q.pos>0&&q.pos<S.end-.5?q.pos:0)}
 function flush(){try{
- const n={g:{mode:st.mode,labels:st.labels,colored:st.colored,hidePass:st.hidePass,metro:st.metro,wt:st.wt,midi:!!(DB.g&&DB.g.midi)||midiOk,vol:+$('#vol').value,mvol:+$('#mvol').value},last:cur||DB.last,songs:{...DB.songs}};
+ const n={g:{mode:st.mode,labels:st.labels,colored:st.colored,hidePass:st.hidePass,metro:st.metro,wt:st.wt,pedal:st.pedal,midi:!!(DB.g&&DB.g.midi)||midiOk,vol:+$('#vol').value,mvol:+$('#mvol').value},last:cur||DB.last,songs:{...DB.songs}};
  if(cur&&S)n.songs[cur]={pos:+st.pos.toFixed(2),pct:Math.round(100*st.pos/S.end),speed:st.speed,hand:st.hand,wait:st.wait,loop:st.loop,A:+st.A.toFixed(3),B:+st.B.toFixed(3),sf:st.sf,sw:swp,z:[+zoom.sheet.toFixed(3),+zoom.fall.toFixed(3)]};
  const j=JSON.stringify(n);if(j===lastJ)return;lastJ=j;DB=n;localStorage.setItem(PK,j)}catch(e){}}
 setInterval(flush,1000);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
